@@ -18,14 +18,14 @@ settings are filled in.
 - [Message Center](plugins/message-center/README.md) lets IRIS agents read and
   answer QQ messages relayed by your own Message Center, and answers direct
   messages while you are away.
-- [Tibo will reset?](plugins/tibo-will-reset/README.md) reads a configured
-  public feed for `@thsottiaux`. When IRIS recognizes an active ChatGPT
+- [Tibo will reset?](plugins/tibo-will-reset/README.md) reads public posts
+  from `@thsottiaux` through the FxTwitter public API, with the Twitter
+  syndication timeline as fallback. When IRIS recognizes an active ChatGPT
   subscription, it can publish an important notification and make a short,
   capped correction to automatic Load estimation. It never changes an
-  account's displayed quota, selection or billing state. The default public
-  syndication endpoint can rate-limit unauthenticated clients; IRIS then
-  records the monitor failure and makes no reset inference, so the package is
-  published as a preview.
+  account's displayed quota, selection or billing state. If both sources fail,
+  IRIS records the monitor failure and makes no reset inference. The package
+  is published as a preview.
 
 ## Catalogue
 

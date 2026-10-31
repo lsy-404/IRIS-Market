@@ -57,7 +57,7 @@
     {
       "id": "tibo-will-reset",
       "name": "Tibo will reset?",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "summary": "Uses public Tibo posts as a bounded, clearly labelled signal for automatic Load estimation.",
       "category": "Monitoring",
       "targets": [
@@ -65,17 +65,17 @@
       ],
       "status": "preview",
       "license": "MIT",
-      "commit": "70efd29c20b78cfbca39549d8a4226a356d47262",
-      "publishedAt": "2026-10-18T09:55:36Z",
+      "commit": "9ef3b7a3f763643bc142f161a15214a92cff5c0d",
+      "publishedAt": "2026-10-31T02:20:34Z",
       "package": {
-        "url": "https://iris-market.pages.dev/packages/tibo-will-reset-1.1.0.zip",
-        "sha256": "99bd3e23ee4972b2cc7e3def57fdeaaa9d58d4a2c27e34d7b7b8cfaf8d14635a",
-        "size": 3629,
+        "url": "https://iris-market.pages.dev/packages/tibo-will-reset-1.2.0.zip",
+        "sha256": "94040d5fae4b6e5e36b7e785289e35fa6403a8bcfc4a8a01c4b4be0b773c0e14",
+        "size": 3667,
         "format": "zip"
       },
       "requirements": [
         "An active ChatGPT subscription recognized by IRIS",
-        "A reachable public X timeline feed for @thsottiaux"
+        "Network access to api.fxtwitter.com or syndication.twitter.com"
       ],
       "permissions": [
         "prompt:observe",
@@ -87,7 +87,7 @@
       ],
       "permissionsDetail": {
         "prompt:observe": "Adds the current signal state and confidence, never the post text, to management prompts.",
-        "network:fetch": "Reads the public @thsottiaux timeline from syndication.twitter.com or x.com.",
+        "network:fetch": "Reads public @thsottiaux posts, read-only, from api.fxtwitter.com and, if that fails, syndication.twitter.com.",
         "subscription:read": "Runs only while a ChatGPT subscription is active.",
         "load:adjust": "After a reset signal, raises the remaining-quota estimate automatic work uses by at most 0.15 for up to two hours.",
         "notification:publish": "Announces a likely or confirmed reset as an important notification.",
@@ -95,8 +95,8 @@
       },
       "network": {
         "origins": [
-          "https://syndication.twitter.com",
-          "https://x.com"
+          "https://api.fxtwitter.com",
+          "https://syndication.twitter.com"
         ]
       },
       "disclosure": "A post is not proof of an individual quota reset. The plugin never receives account credentials, balances, or billing dates."

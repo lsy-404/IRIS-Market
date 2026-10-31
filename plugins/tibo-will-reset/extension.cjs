@@ -1,4 +1,8 @@
-const DEFAULT_FEED_URL = 'https://syndication.twitter.com/srv/timeline-profile/screen-name/thsottiaux';
+// FxTwitter answers many requests with a transient 404, often several in a row; retries are immediate because waiting counts as Worker time.
+const FEED_SOURCES = [
+  { url: 'https://api.fxtwitter.com/2/profile/thsottiaux/statuses', attempts: 8 },
+  { url: 'https://syndication.twitter.com/srv/timeline-profile/screen-name/thsottiaux', attempts: 1 },
+];
 const LIKELY_TTL_MS = 90 * 60 * 1000;
 const CONFIRMED_TTL_MS = 2 * 60 * 60 * 1000;
 let latest = null;
@@ -21,15 +25,16 @@ function postsFrom(payload) {
     root.tweets,
     record(root.data).tweets,
     findTweets(root),
+    root.results,
   ].find((value) => value && typeof value === 'object');
   const rows = Array.isArray(candidates) ? candidates : Object.values(record(candidates));
   return rows.map((item) => {
     const row = record(item);
-    const text = String(row.full_text || row.text || row.note_tweet?.text || '').trim();
+    const text = String(row.full_text || row.text || row.raw_text?.text || row.note_tweet?.text || '').trim();
     return {
       id: String(row.id_str || row.id || ''),
       text,
-      createdAt: asTimestamp(row.timestamp_ms || row.created_at || row.createdAt),
+      createdAt: asTimestamp(row.timestamp_ms || row.created_timestamp || row.created_at || row.createdAt),
     };
   }).filter((post) => post.id && post.text && post.createdAt > 0);
 }
@@ -61,11 +66,11 @@ function classify(post, now = Date.now()) {
   const text = post.text.replace(/\s+/g, ' ').trim();
   const lower = text.toLowerCase();
   const broadScope = /\b(all|every)\b.{0,60}\b(codex|chatgpt work|paid users?)\b|\b(codex|chatgpt work)\b.{0,60}\b(all|every)\b/.test(lower);
-  const confirmed = /\b(?:reset|reseted)\b.{0,55}\b(usage|usage limits?|limits?|quota)\b|\b(banked reset|credit)\b.{0,80}\b(reset|usage)\b/.test(lower) && broadScope;
+  const confirmed = /\b(?:reset|resets|resetting|reseted)\b.{0,55}\b(usage|usage limits?|limits?|quota)\b|\b(banked reset|credit)\b.{0,80}\b(reset|usage)\b/.test(lower) && broadScope;
   if (confirmed) return { state: 'confirmed', confidence: 100, post, text };
 
   let score = 0;
-  if (/\breset\b/.test(lower)) score += 20;
+  if (/\b(?:reset|resets|resetting)\b/.test(lower)) score += 20;
   if (/\b(usage|quota|limit|limits)\b/.test(lower)) score += 20;
   if (/\b(later today|later in the day|hold on tight|back at the laptop|coming)\b/.test(lower)) score += 28;
   if (/\b(celebrat|milestone|anniversary|outage|regression|apolog)/.test(lower)) score += 12;
@@ -84,18 +89,35 @@ function shortText(value) {
   return value.replace(/\s+/g, ' ').trim().slice(0, 280);
 }
 
+async function fetchPosts(host) {
+  const failures = [];
+  for (const { url, attempts } of FEED_SOURCES) {
+    const origin = new URL(url).hostname;
+    let reason = '';
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      try {
+        const response = record(await host.fetch(url));
+        if (!response.ok || typeof response.text !== 'string') throw new Error(`request failed (${response.status || 'unknown'})`);
+        const posts = postsFrom(parseFeed(response.text));
+        if (!posts.length) throw new Error('no posts in response');
+        return posts;
+      } catch (error) {
+        reason = error instanceof Error ? error.message : String(error);
+      }
+    }
+    failures.push(`${origin}: ${reason}`);
+  }
+  throw new Error(`public feeds unavailable (${failures.join('; ')})`);
+}
+
 async function checkTibo(payload, host) {
   if (!record(record(payload).subscription).chatgpt?.active) {
     latest = null;
     return {};
   }
   if (!host || typeof host.fetch !== 'function') throw new Error('IRIS plugin host did not provide public fetch');
-  const setting = record(payload).settings?.['plugin.tibo-will-reset.feed_url'];
-  const url = typeof setting === 'string' && setting.trim() ? setting.trim() : DEFAULT_FEED_URL;
-  const response = record(await host.fetch(url));
-  if (!response.ok || typeof response.text !== 'string') throw new Error(`public feed request failed (${response.status || 'unknown'})`);
-  const source = parseFeed(response.text);
-  const signal = analyse(postsFrom(source));
+  const posts = await fetchPosts(host);
+  const signal = analyse(posts);
   if (!signal) {
     latest = null;
     return {};
