@@ -65,12 +65,12 @@
       ],
       "status": "preview",
       "license": "MIT",
-      "commit": "9ef3b7a3f763643bc142f161a15214a92cff5c0d",
-      "publishedAt": "2026-10-31T02:20:34Z",
+      "commit": "0fc09a298329bbe0cf65a8fcbeaee826248f8aad",
+      "publishedAt": "2026-10-31T02:29:45Z",
       "package": {
         "url": "https://iris-market.pages.dev/packages/tibo-will-reset-1.2.0.zip",
-        "sha256": "94040d5fae4b6e5e36b7e785289e35fa6403a8bcfc4a8a01c4b4be0b773c0e14",
-        "size": 3667,
+        "sha256": "827cec720e95df260e4977e24aa3521b45e85af9cb52121305663dc1c479fd64",
+        "size": 3822,
         "format": "zip"
       },
       "requirements": [
